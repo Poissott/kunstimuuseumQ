@@ -129,7 +129,7 @@ export default function QuestionScreen() {
             <Image
               source={imageMap[question.image]}
               style={styles.questionImage}
-              resizeMode="cover"
+              resizeMode="contain"
             />
           </View>
         )}
@@ -152,7 +152,7 @@ export default function QuestionScreen() {
                 </View>
                 <Text style={[styles.answerText, answerStyles[state].text]}>{answer}</Text>
                 {state === 'correct' && <Text style={[styles.mark, styles.markLight]}>✓</Text>}
-                {state === 'wrong' && <Text style={styles.mark}>✗</Text>}
+                {state === 'wrong' && <Text style={[styles.mark, styles.markLight]}>✗</Text>}
               </TouchableOpacity>
             );
           })}
@@ -161,24 +161,21 @@ export default function QuestionScreen() {
         {/* Result feedback section */}
         {isAnswered && (
           <View style={[styles.resultContainer, isCorrect ? styles.resultCorrect : styles.resultWrong]}>
-            <Text style={[styles.resultLabel, isCorrect && styles.resultLabelLight]}>
+            <Text style={styles.resultLabel}>
+              {isCorrect ? '✓ ' : '✗ '}
               {isCorrect
                 ? language === 'et' ? 'Õige' : 'Correct'
                 : language === 'et' ? 'Vale' : 'Incorrect'}
             </Text>
-            <Text style={[styles.resultText, isCorrect && styles.resultTextLight]}>
+            <Text style={styles.resultText}>
               {isCorrect
                 ? language === 'et' ? 'Õige vastus!' : 'Well done!'
                 : language === 'et'
                   ? `Õige vastus oli ${correctLetter}.`
                   : `The correct answer was ${correctLetter}.`}
             </Text>
-            <TouchableOpacity
-              style={isCorrect ? styles.invertedButton : styles.primaryButton}
-              onPress={() => router.back()}>
-              <Text style={isCorrect ? styles.invertedButtonText : styles.primaryButtonText}>
-                {continueLabel} →
-              </Text>
+            <TouchableOpacity style={styles.invertedButton} onPress={() => router.back()}>
+              <Text style={styles.invertedButtonText}>{continueLabel} →</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -270,7 +267,12 @@ const styles = StyleSheet.create({
     lineHeight: 32,
     fontWeight: '800',
   },
+  // The frame owns the size (square, full width) and clips; the image just fills it.
+  // Sizing the <Image> directly let its intrinsic pixel size overflow on phones.
   imageFrame: {
+    width: '100%',
+    aspectRatio: 1,
+    overflow: 'hidden',
     borderWidth: Shape.borderThick,
     borderTopWidth: 0,
     borderColor: Palette.black,
@@ -278,9 +280,11 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.gray,
   },
   questionImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
     width: '100%',
-    aspectRatio: 1,
-    borderRadius: Shape.radius,
+    height: '100%',
   },
 
   // Answers
@@ -337,31 +341,25 @@ const styles = StyleSheet.create({
     borderColor: Palette.black,
   },
   resultCorrect: {
-    backgroundColor: Palette.black,
+    backgroundColor: Palette.green,
   },
   resultWrong: {
-    backgroundColor: Palette.gray,
+    backgroundColor: Palette.red,
   },
   resultLabel: {
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 3,
     textTransform: 'uppercase',
-    color: Palette.black,
+    color: Palette.white,
     marginBottom: 8,
-  },
-  resultLabelLight: {
-    color: Palette.gray,
   },
   resultText: {
     fontSize: 22,
     lineHeight: 28,
     fontWeight: '900',
-    color: Palette.black,
-    marginBottom: 20,
-  },
-  resultTextLight: {
     color: Palette.white,
+    marginBottom: 20,
   },
 
   // Buttons
@@ -452,16 +450,16 @@ const answerStyles = {
     text: {},
   }),
   correct: StyleSheet.create({
-    button: { backgroundColor: Palette.black },
-    letterBox: { backgroundColor: Palette.white },
-    letterText: { color: Palette.black },
+    button: { backgroundColor: Palette.green },
+    letterBox: { backgroundColor: Palette.black },
+    letterText: { color: Palette.white },
     text: { color: Palette.white },
   }),
   wrong: StyleSheet.create({
-    button: { backgroundColor: Palette.gray },
-    letterBox: { backgroundColor: Palette.white, borderWidth: Shape.border, borderColor: Palette.black },
-    letterText: { color: Palette.black },
-    text: { textDecorationLine: 'line-through' },
+    button: { backgroundColor: Palette.red },
+    letterBox: { backgroundColor: Palette.black },
+    letterText: { color: Palette.white },
+    text: { color: Palette.white, textDecorationLine: 'line-through' },
   }),
   inactive: StyleSheet.create({
     button: { borderColor: Palette.gray },

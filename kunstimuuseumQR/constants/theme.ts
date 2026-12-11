@@ -6,13 +6,17 @@
 import { Platform } from 'react-native';
 
 /**
- * Monochrome palette: the whole app uses only these three colors.
+ * Monochrome palette: the app is built from black, white and one gray.
+ * Green and red are reserved for answer feedback only — flat, saturated
+ * fills that sit on black borders, dark enough to carry white text.
  * All shapes are square (no border radius).
  */
 export const Palette = {
   black: '#000000',
   white: '#FFFFFF',
   gray: '#D9D9D9',
+  green: '#00873E',
+  red: '#D7261E',
 } as const;
 
 /** Shared geometry tokens for the square design language. */
