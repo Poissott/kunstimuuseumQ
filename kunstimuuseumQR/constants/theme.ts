@@ -5,26 +5,36 @@
 
 import { Platform } from 'react-native';
 
-const tintColorLight = '#65a8beff';
-const tintColorDark = '#fff';
+/**
+ * Monochrome palette: the whole app uses only these three colors.
+ * All shapes are square (no border radius).
+ */
+export const Palette = {
+  black: '#000000',
+  white: '#FFFFFF',
+  gray: '#D9D9D9',
+} as const;
+
+/** Shared geometry tokens for the square design language. */
+export const Shape = {
+  radius: 0,
+  border: 2,
+  borderThick: 3,
+} as const;
+
+// Light and dark use the same monochrome scheme so the design stays consistent.
+const monochrome = {
+  text: Palette.black,
+  background: Palette.white,
+  tint: Palette.black,
+  icon: Palette.black,
+  tabIconDefault: Palette.gray,
+  tabIconSelected: Palette.white,
+};
 
 export const Colors = {
-  light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
-  },
-  dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
-  },
+  light: monochrome,
+  dark: monochrome,
 };
 
 export const Fonts = Platform.select({

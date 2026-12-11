@@ -1,14 +1,16 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, SafeAreaView, Image, Animated } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image, Animated } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { questions, languageNames } from '@/constants/questions';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { Palette, Shape } from '@/constants/theme';
 
 const imageMap: Record<string, any> = {
   'Chateau_Montsoreau_Loire.jpg': require('@/assets/images/Chateau_Montsoreau_Loire.jpg'),
 };
+
+type AnswerState = 'idle' | 'correct' | 'wrong' | 'inactive';
 
 export default function QuestionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -21,29 +23,6 @@ export default function QuestionScreen() {
   const scrollY = useRef(new Animated.Value(0)).current;
 
   const question = questions[id as string];
-
-  // Error handling for invalid question ID
-  if (!question) {
-    return (
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.container}>
-          <ThemedText type="title">Question Not Found</ThemedText>
-          <ThemedText>Question ID: {id}</ThemedText>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => router.back()}>
-            <Text style={styles.backButtonText}>Go Back</Text>
-          </TouchableOpacity>
-        </ThemedView>
-      </SafeAreaView>
-    );
-  }
-
-  const handleAnswerPress = (index: number) => {
-    if (isAnswered) return;
-    setSelectedAnswer(index);
-    setIsAnswered(true);
-  };
 
   // Scroll indicator animation effect after answering
   useEffect(() => {
@@ -65,6 +44,30 @@ export default function QuestionScreen() {
     }
   }, [isAnswered]);
 
+  // Error handling for invalid question ID
+  if (!question) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.notFound}>
+          <View style={styles.questionHeader}>
+            <Text style={styles.questionNumber}>Error</Text>
+            <Text style={styles.questionText}>Question Not Found</Text>
+          </View>
+          <Text style={styles.notFoundText}>Question ID: {id}</Text>
+          <TouchableOpacity style={styles.primaryButton} onPress={() => router.back()}>
+            <Text style={styles.primaryButtonText}>Go Back</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const handleAnswerPress = (index: number) => {
+    if (isAnswered) return;
+    setSelectedAnswer(index);
+    setIsAnswered(true);
+  };
+
   const handleScroll = Animated.event(
     [{ nativeEvent: { contentOffset: { y: scrollY } } }],
     { useNativeDriver: false }
@@ -76,300 +79,334 @@ export default function QuestionScreen() {
     extrapolate: 'clamp',
   });
 
-  const getAnswerStyle = (index: number) => {
-    if (!isAnswered) return styles.answerButton;
-    
-    if (index === question.correctAnswer) {
-      return [styles.answerButton, styles.correctAnswer];
-    }
-    
-    if (index === selectedAnswer && index !== question.correctAnswer) {
-      return [styles.answerButton, styles.wrongAnswer];
-    }
-    
-  return [styles.answerButton, styles.disabledAnswer];
-};
+  // Without colors, answer states are shown by fill: black = correct, gray = wrong pick.
+  const getAnswerState = (index: number): AnswerState => {
+    if (!isAnswered) return 'idle';
+    if (index === question.correctAnswer) return 'correct';
+    if (index === selectedAnswer) return 'wrong';
+    return 'inactive';
+  };
 
-return (
-  <SafeAreaView style={styles.safeArea}>
-    <ScrollView 
-      ref={scrollViewRef}
-      style={styles.container} 
-      contentContainerStyle={styles.contentContainer}
-      onScroll={handleScroll}
-      scrollEventThrottle={16}>
-      {/* Language Selector */}
-      <View style={styles.languageSelector}>
-        {(['et', 'en'] as const).map((lang) => (
-          <TouchableOpacity
-            key={lang}
-            style={[
-              styles.languageButton,
-              language === lang && styles.languageButtonActive
-            ]}
-            onPress={() => setLanguage(lang)}>
-            <Text style={[
-              styles.languageButtonText,
-              language === lang && styles.languageButtonTextActive
-            ]}>
-              {languageNames[lang]}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+  const isCorrect = selectedAnswer === question.correctAnswer;
+  const correctLetter = String.fromCharCode(65 + question.correctAnswer);
+  const continueLabel = language === 'et' ? 'Jätka' : 'Continue';
 
-      {/* Question and image section */}  
-      <ThemedView style={styles.questionContainer}>
-        <ThemedText type="subtitle" style={styles.questionNumber}>
-          {language === 'et' ? 'Küsimus' : 'Question'} {id}
-        </ThemedText>
-        <ThemedText type="title" style={styles.questionText}>
-          {question.question[language]}
-        </ThemedText>
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        ref={scrollViewRef}
+        style={styles.container}
+        contentContainerStyle={styles.contentContainer}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}>
+        {/* Language Selector */}
+        <View style={styles.languageSelector}>
+          {(['et', 'en'] as const).map((lang) => (
+            <TouchableOpacity
+              key={lang}
+              style={[styles.languageButton, language === lang && styles.languageButtonActive]}
+              onPress={() => setLanguage(lang)}>
+              <Text
+                style={[
+                  styles.languageButtonText,
+                  language === lang && styles.languageButtonTextActive,
+                ]}>
+                {languageNames[lang]}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Question and image section */}
+        <View style={styles.questionHeader}>
+          <Text style={styles.questionNumber}>
+            {language === 'et' ? 'Küsimus' : 'Question'} {String(id).padStart(2, '0')}
+          </Text>
+          <Text style={styles.questionText}>{question.question[language]}</Text>
+        </View>
         {question.image && imageMap[question.image] && (
-          <Image
-            source={imageMap[question.image]}
-            style={styles.questionImage}
-            resizeMode="contain"
-          />
+          <View style={styles.imageFrame}>
+            <Image
+              source={imageMap[question.image]}
+              style={styles.questionImage}
+              resizeMode="cover"
+            />
+          </View>
         )}
-      </ThemedView>
 
-      {/* Answer selection section */}
-      <View style={styles.answersContainer}>
-        {question.answers[language].map((answer, index) => (
-          <TouchableOpacity
-            key={index}
-            style={getAnswerStyle(index)}
-            onPress={() => handleAnswerPress(index)}
-            disabled={isAnswered}>
-            <Text style={styles.answerText}>
-              {String.fromCharCode(65 + index)}. {answer}
+        {/* Answer selection section */}
+        <View style={styles.answersContainer}>
+          {question.answers[language].map((answer, index) => {
+            const state = getAnswerState(index);
+            return (
+              <TouchableOpacity
+                key={index}
+                activeOpacity={0.7}
+                style={[styles.answerButton, answerStyles[state].button]}
+                onPress={() => handleAnswerPress(index)}
+                disabled={isAnswered}>
+                <View style={[styles.letterBox, answerStyles[state].letterBox]}>
+                  <Text style={[styles.letterText, answerStyles[state].letterText]}>
+                    {String.fromCharCode(65 + index)}
+                  </Text>
+                </View>
+                <Text style={[styles.answerText, answerStyles[state].text]}>{answer}</Text>
+                {state === 'correct' && <Text style={[styles.mark, styles.markLight]}>✓</Text>}
+                {state === 'wrong' && <Text style={styles.mark}>✗</Text>}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {/* Result feedback section */}
+        {isAnswered && (
+          <View style={[styles.resultContainer, isCorrect ? styles.resultCorrect : styles.resultWrong]}>
+            <Text style={[styles.resultLabel, isCorrect && styles.resultLabelLight]}>
+              {isCorrect
+                ? language === 'et' ? 'Õige' : 'Correct'
+                : language === 'et' ? 'Vale' : 'Incorrect'}
             </Text>
-            {isAnswered && index === question.correctAnswer && (
-              <Text style={styles.checkmark}>✓</Text>
-            )}
-            {isAnswered && index === selectedAnswer && index !== question.correctAnswer && (
-              <Text style={styles.cross}>✗</Text>
-            )}
-          </TouchableOpacity>
-        ))}
-      </View>
+            <Text style={[styles.resultText, isCorrect && styles.resultTextLight]}>
+              {isCorrect
+                ? language === 'et' ? 'Õige vastus!' : 'Well done!'
+                : language === 'et'
+                  ? `Õige vastus oli ${correctLetter}.`
+                  : `The correct answer was ${correctLetter}.`}
+            </Text>
+            <TouchableOpacity
+              style={isCorrect ? styles.invertedButton : styles.primaryButton}
+              onPress={() => router.back()}>
+              <Text style={isCorrect ? styles.invertedButtonText : styles.primaryButtonText}>
+                {continueLabel} →
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </ScrollView>
 
-      {/* Result feedback section */}
+      {/* Scroll indicator after answering */}
       {isAnswered && (
-          selectedAnswer === question.correctAnswer ? (
-            <View style={styles.resultContainerCorrect}>
-                <ThemedText style={styles.correctText}>
-                    {language === 'et' ? '✅ Õige vastus!' : '✅ Correct!'}
-                </ThemedText>
-                <TouchableOpacity 
-                    style={styles.nextButton}
-                    onPress={() => router.back()}>
-                <Text style={styles.nextButtonText}>
-                  {language === 'et' ? 'Jätka' : 'Continue'}
-                </Text>
-                </TouchableOpacity>
-            </View>
-          ) : (
-            <View style={styles.resultContainerWrong}>
-                <ThemedText style={styles.wrongText}>
-                  {language === 'et' 
-                    ? `❌ Vale vastus. Õige vastus oli ${String.fromCharCode(65 + question.correctAnswer)}.`
-                    : `❌ Incorrect. The correct answer was ${String.fromCharCode(65 + question.correctAnswer)}.`
-                  }
-                </ThemedText>
-                <TouchableOpacity 
-                    style={styles.nextButton}
-                    onPress={() => router.back()}>
-                <Text style={styles.nextButtonText}>
-                  {language === 'et' ? 'Jätka' : 'Continue'}
-                </Text>
-                </TouchableOpacity>
-            </View>
-          )
+        <Animated.View
+          style={[
+            styles.scrollIndicatorFixed,
+            {
+              opacity: scrollIndicatorOpacity,
+              transform: [{ translateY: scrollIndicatorAnim }],
+            },
+          ]}
+          pointerEvents="none">
+          <View style={styles.scrollIndicatorBox}>
+            <Text style={styles.scrollIndicatorText}>↓</Text>
+          </View>
+          <Text style={styles.scrollHintText}>{continueLabel}</Text>
+        </Animated.View>
       )}
-    </ScrollView>
-    
-    {/* Scroll indicator after answering */}
-    {isAnswered && (
-      <Animated.View 
-        style={[
-          styles.scrollIndicatorFixed,
-          { 
-            opacity: scrollIndicatorOpacity,
-            transform: [{ translateY: scrollIndicatorAnim }]
-          }
-        ]}
-        pointerEvents="none">
-        <Text style={styles.scrollIndicatorText}>↓</Text>
-        <ThemedText style={styles.scrollHintText}>
-          {language === 'et' ? 'Jätka' : 'Continue'}
-        </ThemedText>
-      </Animated.View>
-    )}
-  </SafeAreaView>
-);
+    </SafeAreaView>
+  );
 }
+
+const LETTER_BOX = 44;
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#7c4479ff',
+    backgroundColor: Palette.white,
   },
   container: {
     flex: 1,
-    backgroundColor: '#7c4479ff',
+    backgroundColor: Palette.white,
   },
   contentContainer: {
     padding: 20,
+    paddingBottom: 40,
   },
-  questionContainer: {
-    backgroundColor: '#ac89c9ff',
-    padding: 24,
-    borderRadius: 12,
-    marginBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  questionNumber: {
-    color: '#dadadaff',
-    marginBottom: 12,
-  },
-  questionText: {
-    fontSize: 22,
-    lineHeight: 32,
-  },
-  questionImage: {
-    width: '100%',
-    height: 200,
-    marginTop: 16,
-    borderRadius: 8,
-    backgroundColor: '#e0e0e0',
-  },
-  answersContainer: {
-    gap: 12,
-  },
-  answerButton: {
-    backgroundColor: '#ac89c9ff',
-    padding: 20,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#ac89c9ff',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  answerText: {
-    fontSize: 16,
-    color: '#333',
-    flex: 1,
-  },
-  correctAnswer: {
-    backgroundColor: '#d4edda',
-    borderColor: '#28a745',
-  },
-  wrongAnswer: {
-    backgroundColor: '#f8d7da',
-    borderColor: '#dc3545',
-  },
-  disabledAnswer: {
-    opacity: 0.5,
-  },
-  checkmark: {
-    fontSize: 24,
-    color: '#28a745',
-    fontWeight: 'bold',
-  },
-  cross: {
-    fontSize: 24,
-    color: '#dc3545',
-    fontWeight: 'bold',
-  },
-  resultContainerCorrect: {
-    marginTop: 24,
-    padding: 20,
-    backgroundColor: '#d4edda',
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#28a745',
-    alignItems: 'center',
-  },
-  resultContainerWrong: {
-    marginTop: 24,
-    padding: 20,
-    backgroundColor: '#f8d7da',
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#dc3545',
-    alignItems: 'center',
-  },
-  correctText: {
-    fontSize: 18,
-    color: '#28a745',
-    fontWeight: 'bold',
-    marginBottom: 16,
-    textAlign: 'center',
-  },
-  wrongText: {
-    fontSize: 18,
-    color: '#dc3545',
-    fontWeight: 'bold',
-    marginBottom: 16,
-    textAlign: 'center',
-  },
-  nextButton: {
-    backgroundColor: '#2a8d41ff',
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  nextButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  backButton: {
-    backgroundColor: '#007AFF',
-    padding: 16,
-    borderRadius: 8,
-    marginTop: 20,
-  },
-  backButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
+
+  // Language selector: two joined squares
   languageSelector: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 12,
+    alignSelf: 'flex-end',
+    borderWidth: Shape.border,
+    borderColor: Palette.black,
+    borderRadius: Shape.radius,
     marginBottom: 20,
   },
   languageButton: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 20,
-    backgroundColor: '#521d63ff',
-    borderWidth: 2,
-    borderColor: '#521d63ff',
+    backgroundColor: Palette.white,
+    borderRadius: Shape.radius,
   },
   languageButtonActive: {
-    backgroundColor: '#fff',
-    borderColor: '#fff',
+    backgroundColor: Palette.black,
   },
   languageButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#fff',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+    color: Palette.black,
   },
   languageButtonTextActive: {
-    color: '#666',
+    color: Palette.white,
   },
+
+  // Question block
+  questionHeader: {
+    backgroundColor: Palette.black,
+    padding: 24,
+    borderRadius: Shape.radius,
+  },
+  questionNumber: {
+    color: Palette.gray,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 3,
+    textTransform: 'uppercase',
+    marginBottom: 12,
+  },
+  questionText: {
+    color: Palette.white,
+    fontSize: 24,
+    lineHeight: 32,
+    fontWeight: '800',
+  },
+  imageFrame: {
+    borderWidth: Shape.borderThick,
+    borderTopWidth: 0,
+    borderColor: Palette.black,
+    borderRadius: Shape.radius,
+    backgroundColor: Palette.gray,
+  },
+  questionImage: {
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: Shape.radius,
+  },
+
+  // Answers
+  answersContainer: {
+    gap: 12,
+    marginTop: 24,
+  },
+  answerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 10,
+    paddingRight: 16,
+    backgroundColor: Palette.white,
+    borderWidth: Shape.border,
+    borderColor: Palette.black,
+    borderRadius: Shape.radius,
+  },
+  letterBox: {
+    width: LETTER_BOX,
+    height: LETTER_BOX,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Palette.black,
+    borderRadius: Shape.radius,
+  },
+  letterText: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: Palette.white,
+  },
+  answerText: {
+    flex: 1,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
+    color: Palette.black,
+  },
+  mark: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: Palette.black,
+  },
+  markLight: {
+    color: Palette.white,
+  },
+
+  // Result
+  resultContainer: {
+    marginTop: 24,
+    padding: 24,
+    borderRadius: Shape.radius,
+    borderWidth: Shape.borderThick,
+    borderColor: Palette.black,
+  },
+  resultCorrect: {
+    backgroundColor: Palette.black,
+  },
+  resultWrong: {
+    backgroundColor: Palette.gray,
+  },
+  resultLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 3,
+    textTransform: 'uppercase',
+    color: Palette.black,
+    marginBottom: 8,
+  },
+  resultLabelLight: {
+    color: Palette.gray,
+  },
+  resultText: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '900',
+    color: Palette.black,
+    marginBottom: 20,
+  },
+  resultTextLight: {
+    color: Palette.white,
+  },
+
+  // Buttons
+  primaryButton: {
+    backgroundColor: Palette.black,
+    paddingVertical: 16,
+    paddingHorizontal: 24,
+    borderRadius: Shape.radius,
+    alignItems: 'center',
+  },
+  primaryButtonText: {
+    color: Palette.white,
+    fontSize: 14,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+  },
+  invertedButton: {
+    backgroundColor: Palette.white,
+    paddingVertical: 16,
+    paddingHorizontal: 24,
+    borderRadius: Shape.radius,
+    alignItems: 'center',
+  },
+  invertedButtonText: {
+    color: Palette.black,
+    fontSize: 14,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+  },
+
+  // Not found
+  notFound: {
+    flex: 1,
+    padding: 20,
+    backgroundColor: Palette.white,
+  },
+  notFoundText: {
+    fontSize: 16,
+    color: Palette.black,
+    marginVertical: 20,
+  },
+
+  // Scroll indicator
   scrollIndicatorFixed: {
     position: 'absolute',
     bottom: 90,
@@ -378,20 +415,58 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     zIndex: 1000,
   },
+  scrollIndicatorBox: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Palette.black,
+    borderWidth: Shape.border,
+    borderColor: Palette.white,
+    borderRadius: Shape.radius,
+  },
   scrollIndicatorText: {
-    fontSize: 32,
-    color: '#fff',
-    fontWeight: 'bold',
-    textShadowColor: 'rgba(0, 0, 0, 0.75)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
+    fontSize: 24,
+    fontWeight: '900',
+    color: Palette.white,
   },
   scrollHintText: {
-    fontSize: 16,
-    color: '#fff',
-    marginTop: 4,
-    textShadowColor: 'rgba(0, 0, 0, 0.75)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
+    marginTop: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+    color: Palette.white,
+    backgroundColor: Palette.black,
   },
 });
+
+// Per-state overrides for answer rows (monochrome replaces green/red feedback).
+const answerStyles = {
+  idle: StyleSheet.create({
+    button: {},
+    letterBox: {},
+    letterText: {},
+    text: {},
+  }),
+  correct: StyleSheet.create({
+    button: { backgroundColor: Palette.black },
+    letterBox: { backgroundColor: Palette.white },
+    letterText: { color: Palette.black },
+    text: { color: Palette.white },
+  }),
+  wrong: StyleSheet.create({
+    button: { backgroundColor: Palette.gray },
+    letterBox: { backgroundColor: Palette.white, borderWidth: Shape.border, borderColor: Palette.black },
+    letterText: { color: Palette.black },
+    text: { textDecorationLine: 'line-through' },
+  }),
+  inactive: StyleSheet.create({
+    button: { borderColor: Palette.gray },
+    letterBox: { backgroundColor: Palette.gray },
+    letterText: { color: Palette.black },
+    text: {},
+  }),
+} as const;
