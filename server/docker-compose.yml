@@ -1,0 +1,15 @@
+# Local Postgres for development. Port 5433 avoids clashing with a native Postgres on 5432.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: quiz
+      POSTGRES_PASSWORD: quiz
+      POSTGRES_DB: quiz
+    ports:
+      - "5433:5432"
+    volumes:
+      - quiz-db:/var/lib/postgresql/data
+
+volumes:
+  quiz-db:

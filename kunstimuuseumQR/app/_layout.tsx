@@ -30,7 +30,9 @@ export default function RootLayout() {
       <ThemeProvider value={MonochromeTheme}>
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="question/[id]" options={{ headerShown: false }} />
+          {/* No swipe-back: leaving a running pack should be a deliberate action. */}
+          <Stack.Screen name="pack/[id]" options={{ headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="privacy" options={{ headerShown: false }} />
           <Stack.Screen name="artwork/[id]" options={{ title: 'Artwork Details' }} />
           <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
         </Stack>
