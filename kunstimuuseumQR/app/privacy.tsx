@@ -35,7 +35,7 @@ export default function PrivacyScreen() {
         <LanguageToggle />
         <View style={styles.header}>
           <Text style={styles.label}>{language === 'et' ? 'Kohatäide' : 'Placeholder'}</Text>
-          <Text style={styles.title}>{language === 'et' ? 'Privaatsusteade' : 'Privacy notice'}</Text>
+          <Text style={styles.title}>{language === 'et' ? 'Privaatsustingimused' : 'Privacy notice'}</Text>
         </View>
         {sections[language].map(([heading, body]) => (
           <View key={heading} style={styles.section}>

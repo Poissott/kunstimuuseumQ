@@ -147,11 +147,11 @@ export default function PackScreen() {
     case 'locked':
       return (
         <MessageScreen
-          label={`${t(language, 'Pakk', 'Pack')} ${packId}`}
+          label={`${t(language, 'Komplekt', 'Pack')} ${packId}`}
           title={t(language, 'Juba mängitud', 'Already played')}
           body={t(
             language,
-            'Seda pakki on sellel seadmel juba mängitud. Iga pakki saab mängida ainult üks kord.',
+            'Seda komplekti on sellel seadmel juba mängitud. Iga komplekti saab mängida ainult üks kord.',
             'This pack has already been played on this device. Each pack can only be played once.'
           )}
           buttonLabel={home}
@@ -195,7 +195,7 @@ function IntroView({ packId, onStart, onCancel }: { packId: string; onStart: () 
     t(language, 'Taimer käivitub kohe, kui vajutad „Alusta“.', 'The timer starts as soon as you press Start.'),
     t(language, 'Kui aeg saab otsa, loetakse vastus valeks.', 'If time runs out, the answer counts as wrong.'),
     t(language, 'Rakendusest lahkumine küsimuse ajal loetakse valeks vastuseks.', 'Leaving the app during a question counts as a wrong answer.'),
-    t(language, 'Pakki saab sellel seadmel mängida ainult üks kord.', 'This pack can be played only once on this device.'),
+    t(language, 'Komplekti saab sellel seadmel mängida ainult üks kord.', 'This pack can be played only once on this device.'),
     t(language, 'Vasta kõigile õigesti ja osale nädala auhinnaloosis!', "Answer everything correctly to enter this week's prize draw!"),
   ];
 
